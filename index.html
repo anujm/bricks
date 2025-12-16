@@ -7,20 +7,53 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="bg-aurora"></div>
+  <div class="bg-grid"></div>
   <main>
     <section class="game-shell">
       <header>
         <h1>Bricks</h1>
-        <p class="subtitle">Clear them all before the ball slips past the paddle.</p>
+        <p class="subtitle">Clear the wall, ride the powers, and chase the high score.</p>
       </header>
-      <canvas id="gameCanvas" width="640" height="360"></canvas>
-      <div class="hud">
-        <span>Score: <strong id="score">0</strong></span>
-        <span>Lives: <strong id="lives">3</strong></span>
-        <span>High Score: <strong id="highScore">0</strong></span>
-        <span>Combo: <strong id="comboMultiplier">1x</strong></span>
+      <div class="control-bar">
+        <button id="startButton" type="button">Start</button>
+        <button id="pauseButton" type="button">Pause</button>
+        <label class="toggle">
+          <input type="checkbox" id="muteToggle" />
+          <span>Mute</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="fxToggle" />
+          <span>Low FX</span>
+        </label>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="640" height="360"></canvas>
+        <div class="canvas-glow"></div>
+      </div>
+      <div class="hud hud-cards">
+        <div class="hud-card">
+          <span class="label">Score</span>
+          <span class="value" id="score">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="label">Lives</span>
+          <span class="value" id="lives">3</span>
+        </div>
+        <div class="hud-card">
+          <span class="label">High Score</span>
+          <span class="value" id="highScore">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="label">Combo</span>
+          <span class="value" id="comboMultiplier">1x</span>
+        </div>
       </div>
       <p class="instructions" id="instructions">Use the mouse or arrow keys to move the paddle.</p>
+      <div class="touch-controls">
+        <button id="touchLeft" aria-label="Move Left">◀</button>
+        <button id="touchRight" aria-label="Move Right">▶</button>
+      </div>
     </section>
   </main>
   <div class="game-overlay" id="gameOverlay" aria-live="polite">
@@ -28,6 +61,7 @@
     <p class="overlay-subtitle" id="overlaySubtitle">Refresh to try again</p>
     <button id="restartButton" type="button">Play Again</button>
   </div>
+  <script src="assets.js"></script>
   <script src="rules.js"></script>
   <script src="game.js"></script>
 </body>

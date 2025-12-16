@@ -10,7 +10,7 @@
   - [x] you only lose a life when the very last ball falls
   - [x] a block that makes the ball invisible
 - [x] Reverse-Gravity Finale: flip gravity for the last 10 bricks so the ball falls upward and you must catch it at the top edge.
-- [x] Time-Dilation Chain: chain three hits within 2 seconds to briefly slow time, letting you reposition the paddle for the next volley.
+- [ ] Time-Dilation Chain: removed (no slow-motion on hit chains).
 - [x] Ghost Paddle Shadow: trigger a phantom paddle that mirrors your last movement trail for 5 seconds to rescue near-misses.
 - [x] Shapeshift Wall: every 20 seconds the remaining bricks rearrange into a new pattern, forcing you to adapt mid-round.
 - [x] Color Surge: matching the ball color to a power brick color doubles its effect duration for that hit window.
