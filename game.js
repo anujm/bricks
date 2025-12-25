@@ -11,7 +11,7 @@ const defaultRules = {
   controls: 'Use the mouse or arrow keys to move the paddle.',
   objective: 'Clear every brick before you lose all lives.',
   specialBrickNote:
-    'Power bricks: orange shrink the paddle, magenta add extra balls, violet turns invisible, blue echoes, teal widens the paddle, icy slows balls, crimson accelerates balls, cyan grants a shield bounce, and gold boosts score.',
+    'Power bricks: orange shrink the paddle, magenta add extra balls, violet turns invisible, blue echoes, teal widens the paddle, icy slows balls, crimson accelerates balls, lime makes the ball pierce through bricks, cyan grants a shield bounce, and gold boosts score.',
   powerBrickEffect: 'shrinkPaddle',
   powerBricks: [],
   randomPowerBricks: 12,
@@ -21,12 +21,14 @@ const defaultRules = {
     'widenPaddle',
     'slowBall',
     'speedBall',
+    'pierce',
     'shield',
     'scoreBoost',
   ],
   paddleShrinkStep: 20,
   minPaddleWidth: 40,
   multiBallCount: 3,
+  pierceDuration: 180,
   reverseGravityThreshold: 10,
   timeChainHits: 3,
   timeChainWindowMs: 2000,
@@ -137,6 +139,7 @@ const SOUND_BANK = {
   brick: { freq: 360, endFreq: 240, duration: 0.1, type: 'triangle', volume: 0.35 },
   paddle: { freq: 220, endFreq: 460, duration: 0.08, type: 'square', volume: 0.32 },
   power: { freq: 520, endFreq: 780, duration: 0.2, type: 'sawtooth', volume: 0.36 },
+  pierce: { freq: 720, endFreq: 520, duration: 0.24, type: 'triangle', volume: 0.36 },
   multiBall: { freq: 680, endFreq: 340, duration: 0.22, type: 'square', volume: 0.34 },
   echo: { freq: 440, endFreq: 440, duration: 0.28, type: 'sine', volume: 0.34 },
   lifeLost: { freq: 180, endFreq: 90, duration: 0.4, type: 'sawtooth', volume: 0.34 },
@@ -158,6 +161,7 @@ const powerBrickSkins = {
   speedBall: ASSET_FNS.makeBrickSkin ? ASSET_FNS.makeBrickSkin('#ef4444', '#dc2626') : null,
   shield: ASSET_FNS.makeBrickSkin ? ASSET_FNS.makeBrickSkin('#22d3ee', '#38bdf8') : null,
   scoreBoost: ASSET_FNS.makeBrickSkin ? ASSET_FNS.makeBrickSkin('#f59e0b', '#fbbf24') : null,
+  pierce: ASSET_FNS.makeBrickSkin ? ASSET_FNS.makeBrickSkin('#84cc16', '#65a30d') : null,
 };
 const paddleSkin = ASSET_FNS.makePaddleSkin ? ASSET_FNS.makePaddleSkin() : null;
 const decalTex = ASSET_FNS.makeDecal ? ASSET_FNS.makeDecal('#38bdf8') : null;
@@ -333,6 +337,9 @@ const SCORE_BOOST_POINTS = 150;
 const INVISIBILITY_DURATION = Number.isFinite(rules.invisibilityDuration)
   ? Math.max(30, rules.invisibilityDuration)
   : 240;
+const PIERCE_DURATION = Number.isFinite(rules.pierceDuration)
+  ? Math.max(30, rules.pierceDuration)
+  : 180;
 const REVERSE_GRAVITY_THRESHOLD = Number.isFinite(rules.reverseGravityThreshold)
   ? Math.max(1, rules.reverseGravityThreshold)
   : 10;
@@ -370,6 +377,7 @@ function createBall({ x, y, dx, dy, color } = {}) {
     dy: startDy,
     isInvisible: false,
     invisibilityTimer: 0,
+    pierceTimer: 0,
     color: color || BASE_BALL_COLOR,
     colorTimer: 0,
     trail: [],
@@ -664,6 +672,18 @@ function drawBall(ball) {
     ctx.fill();
     ctx.restore();
   }
+
+  if (ball.pierceTimer > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(0.7, 0.3 + ball.pierceTimer / (PIERCE_DURATION * 2));
+    ctx.strokeStyle = effectColors.pierce;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius + 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function drawBallTrail(ball) {
@@ -721,6 +741,7 @@ const effectColors = {
   speedBall: '#ef4444',
   shield: '#38bdf8',
   scoreBoost: '#f59e0b',
+  pierce: '#84cc16',
 };
 
 const hitParticles = [];
@@ -933,6 +954,10 @@ function updateBall(ball, index) {
     }
   }
 
+  if (ball.pierceTimer > 0) {
+    ball.pierceTimer -= 1;
+  }
+
   if (ball.isInvisible && ball.invisibilityTimer > 0) {
     ball.invisibilityTimer -= 1;
     if (ball.invisibilityTimer <= 0) {
@@ -1026,7 +1051,10 @@ function detectCollisions(ball) {
           ball.y > brick.y &&
           ball.y < brick.y + brick.height
         ) {
-          ball.dy *= -1;
+          const shouldBounce = ball.pierceTimer <= 0;
+          if (shouldBounce) {
+            ball.dy *= -1;
+          }
           brick.status = 0;
           playSound('brick');
 
@@ -1093,6 +1121,9 @@ function applyBrickEffect(effect, sourceBall, colorMatch = false) {
   } else if (effect === 'speedBall') {
     scaleBallSpeed(sourceBall, colorMatch ? 1.5 : 1.2);
     playSound('power');
+  } else if (effect === 'pierce') {
+    applyPierce(sourceBall, colorMatch);
+    playSound('pierce');
   } else if (effect === 'shield') {
     const bonus = colorMatch ? 2 : 1;
     shieldCharges = Math.min(shieldCharges + bonus, 3);
@@ -1112,6 +1143,14 @@ function applyInvisibility(ball, boosted) {
   }
   ball.isInvisible = true;
   ball.invisibilityTimer = boosted ? INVISIBILITY_DURATION * 2 : INVISIBILITY_DURATION;
+}
+
+function applyPierce(ball, boosted) {
+  if (!ball) {
+    return;
+  }
+  const duration = boosted ? PIERCE_DURATION * 2 : PIERCE_DURATION;
+  ball.pierceTimer = Math.max(ball.pierceTimer || 0, duration);
 }
 
 function scaleBallSpeed(ball, factor) {

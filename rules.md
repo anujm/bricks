@@ -9,6 +9,7 @@
   - [x] another block adds enough balls to reach three in the air
   - [x] you only lose a life when the very last ball falls
   - [x] a block that makes the ball invisible
+  - [x] a block that lets the ball pierce straight through bricks for a brief burst
 - [x] Reverse-Gravity Finale: flip gravity for the last 10 bricks so the ball falls upward and you must catch it at the top edge.
 - [ ] Time-Dilation Chain: removed (no slow-motion on hit chains).
 - [x] Ghost Paddle Shadow: trigger a phantom paddle that mirrors your last movement trail for 5 seconds to rescue near-misses.
